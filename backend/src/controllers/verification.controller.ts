@@ -18,13 +18,12 @@ export const create:RequestHandler=async(req,res)=>{
   }
 };
 export const list:RequestHandler=async(req,res)=>{const query=verificationListQuerySchema.parse(req.query);res.json(await service.listVerifications(req.user!.id,req.user!.role,query.page,query.pageSize,query.status));};
-export const get:RequestHandler=async(req,res)=>{const v=await service.getVerification(uuidParam(req.params.id, 'verification id'),req.user!.id,req.user!.role);if(!v)throw notFound('Verification not found');res.json(v);};
-export const decision:RequestHandler=async(req,res)=>{const id=uuidParam(req.params.id,'verification id');const d=String(req.body?.decision??'').toUpperCase();if(!['CLEAR','REVIEW','REJECTED'].includes(d))throw badRequest('Invalid verification decision');res.json(await service.setDecision(id,req.user!.id,req.user!.role,d as 'CLEAR'|'REVIEW'|'REJECTED'));};
-
+export const get:RequestHandler=async(req,res)=>{const v=await service.getVerification(uuidParam(Array.isArray(req.params.id)?req.params.id[0]:req.params.id, 'verification id'),req.user!.id,req.user!.role);if(!v)throw notFound('Verification not found');res.json(v);};
+export const decision:RequestHandler=async(req,res)=>{const id=uuidParam(Array.isArray(req.params.id)?req.params.id[0]:req.params.id,'verification id');const d=String(req.body?.decision??'').toUpperCase();if(!['CLEAR','REVIEW','REJECTED'].includes(d))throw badRequest('Invalid verification decision');res.json(await service.setDecision(id,req.user!.id,req.user!.role,d as 'CLEAR'|'REVIEW'|'REJECTED'));};
 export const process:RequestHandler=async(req,res)=>{
-  const id=uuidParam(req.params.id,'verification id');
+  const id=uuidParam(Array.isArray(req.params.id)?req.params.id[0]:req.params.id,'verification id');
   const body=req.body?.analysis;
   if(!body || typeof body !== 'object') throw badRequest('Screening analysis is required');
   res.json(await service.processDemoVerification(id,req.user!.id,req.user!.role,body));
 };
-export const results:RequestHandler=async(req,res)=>{const r=await service.getResults(uuidParam(req.params.id, 'verification id'),req.user!.id,req.user!.role);if(!r)throw notFound('Verification not found');res.json(r);};
+export const results:RequestHandler=async(req,res)=>{const r=await service.getResults(uuidParam(Array.isArray(req.params.id)?req.params.id[0]:req.params.id, 'verification id'),req.user!.id,req.user!.role);if(!r)throw notFound('Verification not found');res.json(r);};
