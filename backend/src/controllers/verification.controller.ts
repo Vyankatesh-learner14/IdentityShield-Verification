@@ -1,36 +1,30 @@
 import type { RequestHandler } from 'express';
 import { verificationSchema } from '../validators/verification.js';
 import * as service from '../services/verification.service.js';
-import {
-  notFound,
-  badRequest,
-} from '../utils/http.js';
+import { notFound, badRequest } from '../utils/http.js';
 import { unlink } from 'node:fs/promises';
 import { uuidParam } from '../utils/ids.js';
 import { verificationListQuerySchema } from '../validators/query.js';
 
+const paramString = (value: string | string[] | undefined): string =>
+  Array.isArray(value) ? value[0] ?? '' : value ?? '';
+
 export const create: RequestHandler = async (req, res) => {
   const fields =
     (req.files as
-      | {
-          [fieldname: string]: Express.Multer.File[];
-        }
+      | { [fieldname: string]: Express.Multer.File[] }
       | undefined) ?? {};
 
   const uploads = Object.values(fields).flat();
 
-  const files = Object.entries(fields).flatMap(
-    ([field, items]) =>
-      items.map((f) => ({
-        path: f.path,
-        filename: f.originalname,
-        mimetype: f.mimetype,
-        size: f.size,
-        documentType:
-          field === 'personPhoto'
-            ? 'PERSON_PHOTO'
-            : 'DOCUMENT',
-      }))
+  const files = Object.entries(fields).flatMap(([field, items]) =>
+    items.map((f) => ({
+      path: f.path,
+      filename: f.originalname,
+      mimetype: f.mimetype,
+      size: f.size,
+      documentType: field === 'personPhoto' ? 'PERSON_PHOTO' : 'DOCUMENT',
+    }))
   );
 
   try {
@@ -51,16 +45,13 @@ export const create: RequestHandler = async (req, res) => {
     );
   } finally {
     await Promise.allSettled(
-      uploads.map((file) =>
-        unlink(file.path).catch(() => undefined)
-      )
+      uploads.map((file) => unlink(file.path).catch(() => undefined))
     );
   }
 };
 
 export const list: RequestHandler = async (req, res) => {
-  const query =
-    verificationListQuerySchema.parse(req.query);
+  const query = verificationListQuerySchema.parse(req.query);
 
   res.json(
     await service.listVerifications(
@@ -75,9 +66,7 @@ export const list: RequestHandler = async (req, res) => {
 
 export const get: RequestHandler = async (req, res) => {
   const id = uuidParam(
-    Array.isArray(req.params.id)
-      ? req.params.id[0]
-      : req.params.id,
+    paramString(req.params.id),
     'verification id'
   );
 
@@ -96,22 +85,14 @@ export const get: RequestHandler = async (req, res) => {
 
 export const decision: RequestHandler = async (req, res) => {
   const id = uuidParam(
-    Array.isArray(req.params.id)
-      ? req.params.id[0]
-      : req.params.id,
+    paramString(req.params.id),
     'verification id'
   );
 
-  const d = String(
-    req.body?.decision ?? ''
-  ).toUpperCase();
+  const d = String(req.body?.decision ?? '').toUpperCase();
 
-  if (
-    !['CLEAR', 'REVIEW', 'REJECTED'].includes(d)
-  ) {
-    throw badRequest(
-      'Invalid verification decision'
-    );
+  if (!['CLEAR', 'REVIEW', 'REJECTED'].includes(d)) {
+    throw badRequest('Invalid verification decision');
   }
 
   res.json(
@@ -124,23 +105,16 @@ export const decision: RequestHandler = async (req, res) => {
   );
 };
 
-export const process: RequestHandler = async (
-  req,
-  res
-) => {
+export const process: RequestHandler = async (req, res) => {
   const id = uuidParam(
-    Array.isArray(req.params.id)
-      ? req.params.id[0]
-      : req.params.id,
+    paramString(req.params.id),
     'verification id'
   );
 
   const body = req.body?.analysis;
 
   if (!body || typeof body !== 'object') {
-    throw badRequest(
-      'Screening analysis is required'
-    );
+    throw badRequest('Screening analysis is required');
   }
 
   res.json(
@@ -153,14 +127,9 @@ export const process: RequestHandler = async (
   );
 };
 
-export const results: RequestHandler = async (
-  req,
-  res
-) => {
+export const results: RequestHandler = async (req, res) => {
   const id = uuidParam(
-    Array.isArray(req.params.id)
-      ? req.params.id[0]
-      : req.params.id,
+    paramString(req.params.id),
     'verification id'
   );
 
