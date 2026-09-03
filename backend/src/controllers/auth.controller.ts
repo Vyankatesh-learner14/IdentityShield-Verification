@@ -1,0 +1,10 @@
+import type { RequestHandler } from 'express';
+import { loginSchema } from '../validators/auth.js';
+import { authenticate, safeUser } from '../services/auth.service.js';
+import { createToken, authCookie, cookieOptions, clearCookieOptions } from '../auth/jwt.js';
+import { audit } from '../services/audit.service.js';
+import { prisma } from '../config/prisma.js';
+import { unauthorized } from '../utils/http.js';
+export const login:RequestHandler=async(req,res)=>{const {email,password}=loginSchema.parse(req.body);const user=await authenticate(email,password);if(!user)throw unauthorized('Invalid email or password');res.setHeader('Set-Cookie',`${authCookie}=${createToken(user)}; ${cookieOptions}`);await audit(user.id,'LOGIN','Auth',undefined,{email:user.email});res.json({user:safeUser(user)});};
+export const me:RequestHandler=async(req,res)=>res.json(safeUser(await prisma.user.findUniqueOrThrow({where:{id:req.user!.id}})));
+export const logout:RequestHandler=async(req,res)=>{if(req.user)await audit(req.user.id,'LOGOUT','Auth',undefined);res.setHeader('Set-Cookie',`${authCookie}=; ${clearCookieOptions}`);res.status(204).send();};

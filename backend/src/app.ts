@@ -1,0 +1,5 @@
+import express from 'express'; import { prisma } from './config/prisma.js'; import { applySecurity } from './middleware/security.js'; import { notFoundMiddleware,errorMiddleware } from './middleware/error.js';
+import { authRouter } from './routes/auth.routes.js'; import { passportRouter } from './routes/passport.routes.js'; import { verificationRouter } from './routes/verification.routes.js'; import { adminRouter } from './routes/admin.routes.js';
+export const app=express(); applySecurity(app); app.use(express.json({limit:'1mb'}));
+app.get('/api/health',async(_req,res)=>{try{await prisma.$queryRaw`SELECT 1`;res.json({ok:true,service:'identityshield-api',database:'connected',timestamp:new Date().toISOString()});}catch{res.status(503).json({ok:false,service:'identityshield-api',database:'unavailable'});}});
+app.use('/api/auth',authRouter); app.use('/api/passports',passportRouter); app.use('/api/verifications',verificationRouter); app.use('/api/admin',adminRouter); app.use(notFoundMiddleware); app.use(errorMiddleware);

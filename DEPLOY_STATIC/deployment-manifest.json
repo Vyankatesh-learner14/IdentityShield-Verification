@@ -1,0 +1,18 @@
+{
+  "name": "IdentityShield Static Deployment",
+  "version": "2.0",
+  "entry": "index.html",
+  "features": [
+    "OCR",
+    "passport-database-match",
+    "traveller-face-check",
+    "risk-score",
+    "account-login",
+    "logout",
+    "per-account-history",
+    "dynamic-passport-database",
+    "PDF-first-page-ingestion"
+  ],
+  "storage": "browser-localStorage",
+  "shared_database": false
+}

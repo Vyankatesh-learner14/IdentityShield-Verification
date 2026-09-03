@@ -1,0 +1,2 @@
+import { Router } from 'express'; import { asyncHandler } from '../utils/async-handler.js'; import { requireAuth } from '../middleware/auth.js'; import * as c from '../controllers/passport.controller.js';
+export const passportRouter=Router(); passportRouter.use(requireAuth); passportRouter.get('/search',asyncHandler(c.search)); passportRouter.get('/',asyncHandler(c.list)); passportRouter.post('/',asyncHandler(c.create)); passportRouter.get('/:id',asyncHandler(c.get)); passportRouter.put('/:id',asyncHandler(c.update)); passportRouter.delete('/:id',asyncHandler(c.remove));

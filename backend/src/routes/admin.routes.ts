@@ -1,0 +1,2 @@
+import { Router } from 'express'; import { asyncHandler } from '../utils/async-handler.js'; import { requireAuth,requireRole } from '../middleware/auth.js'; import * as c from '../controllers/admin.controller.js';
+export const adminRouter=Router(); adminRouter.use(requireAuth,requireRole('ADMIN')); adminRouter.get('/users',asyncHandler(c.users)); adminRouter.post('/users',asyncHandler(c.createUser)); adminRouter.patch('/users/:id',asyncHandler(c.updateUser)); adminRouter.get('/passports',asyncHandler(c.passports)); adminRouter.get('/audit-logs',asyncHandler(c.auditLogs));

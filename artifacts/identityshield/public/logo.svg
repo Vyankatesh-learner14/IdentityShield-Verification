@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40" role="img" aria-labelledby="title desc">
+  <title id="title">IdentityShield</title>
+  <desc id="desc">IdentityShield verification console logo</desc>
+  <rect x="1" y="1" width="38" height="38" rx="11" fill="#3fc6b5"/>
+  <path d="M20 10.5 29 14v7.2c0 6.3-3.8 10.8-9 12.4-5.2-1.6-9-6.1-9-12.4V14l9-3.5Z" fill="none" stroke="#102b30" stroke-width="2.4"/>
+  <circle cx="27.3" cy="14.1" r="2.2" fill="#f8ba51"/>
+  <text x="49" y="19" fill="#243940" font-family="Arial, sans-serif" font-size="15" font-weight="800">identity<tspan fill="#238e80">shield</tspan></text>
+  <text x="50" y="31" fill="#789198" font-family="monospace" font-size="7" letter-spacing="1.5">VERIFICATION CONSOLE</text>
+</svg>

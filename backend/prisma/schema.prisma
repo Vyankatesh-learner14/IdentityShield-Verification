@@ -1,0 +1,191 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OFFICER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum PassportStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum VerificationDecision {
+  PENDING
+  CLEAR
+  REVIEW
+  REJECTED
+}
+
+enum ResultStatus {
+  PENDING
+  PASS
+  FAIL
+  REVIEW
+}
+
+model User {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  name               String
+  email              String                 @unique
+  passwordHash       String
+  role               Role                   @default(OFFICER)
+  status             UserStatus             @default(ACTIVE)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  passportsCreated   Passport[]             @relation("PassportCreatedBy")
+  verificationRequests VerificationRequest[] @relation("VerificationOfficer")
+  auditLogs          AuditLog[]
+
+  @@index([status])
+  @@index([role])
+}
+
+model Passport {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  passportNumber     String                 @unique
+  fullName           String
+  dateOfBirth        DateTime?              @db.Date
+  nationality        String?
+  issueDate          DateTime?              @db.Date
+  expiryDate         DateTime?              @db.Date
+  issuingCountry     String?
+  status             PassportStatus         @default(ACTIVE)
+  createdBy          String                 @db.Uuid
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  creator            User                   @relation("PassportCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  documents          Document[]
+  verificationRequests VerificationRequest[]
+
+  @@index([fullName])
+  @@index([nationality])
+  @@index([createdBy])
+  @@index([createdAt])
+}
+
+model Document {
+  id                    String              @id @default(uuid()) @db.Uuid
+  passportId            String?             @db.Uuid
+  verificationRequestId String?             @db.Uuid
+  documentType          String
+  originalFilename      String
+  mimeType               String
+  fileSize               Int
+  fileHash               String
+  storageProvider        String
+  storageKey             String
+  processingStatus      ProcessingStatus   @default(PENDING)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  passport              Passport?           @relation(fields: [passportId], references: [id], onDelete: SetNull)
+  verificationRequest   VerificationRequest? @relation(fields: [verificationRequestId], references: [id], onDelete: SetNull)
+
+  @@index([passportId])
+  @@index([verificationRequestId])
+  @@index([fileHash])
+}
+
+model VerificationRequest {
+  id                String                 @id @default(uuid()) @db.Uuid
+  passportId        String?                @db.Uuid
+  officerId         String                 @db.Uuid
+  status            ProcessingStatus       @default(PENDING)
+  riskScore         Float?
+  riskLevel         String?
+  decision          VerificationDecision   @default(PENDING)
+  createdAt         DateTime               @default(now())
+  completedAt       DateTime?
+  analysis          Json?
+  passport          Passport?              @relation(fields: [passportId], references: [id], onDelete: SetNull)
+  officer           User                   @relation("VerificationOfficer", fields: [officerId], references: [id], onDelete: Restrict)
+  documents         Document[]
+  extractedIdentityData ExtractedIdentityData?
+  results           VerificationResult[]
+  fraudIndicators   FraudIndicator[]
+
+  @@index([officerId])
+  @@index([passportId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ExtractedIdentityData {
+  id                   String               @id @default(uuid()) @db.Uuid
+  verificationRequestId String              @unique @db.Uuid
+  passportNumber       String?
+  fullName             String?
+  dateOfBirth          DateTime?            @db.Date
+  nationality          String?
+  issueDate            DateTime?            @db.Date
+  expiryDate           DateTime?            @db.Date
+  issuingAuthority     String?
+  extractionConfidence Float?
+  createdAt            DateTime             @default(now())
+  verificationRequest  VerificationRequest @relation(fields: [verificationRequestId], references: [id], onDelete: Cascade)
+}
+
+model VerificationResult {
+  id                   String               @id @default(uuid()) @db.Uuid
+  verificationRequestId String              @db.Uuid
+  checkType            String
+  status               ResultStatus
+  confidence           Float?
+  score                Float?
+  explanation          String?
+  createdAt            DateTime             @default(now())
+  verificationRequest  VerificationRequest @relation(fields: [verificationRequestId], references: [id], onDelete: Cascade)
+
+  @@index([verificationRequestId])
+  @@index([checkType])
+}
+
+model FraudIndicator {
+  id                   String               @id @default(uuid()) @db.Uuid
+  verificationRequestId String              @db.Uuid
+  type                 String
+  severity             String
+  description          String
+  evidence             Json?
+  createdAt            DateTime             @default(now())
+  verificationRequest  VerificationRequest @relation(fields: [verificationRequestId], references: [id], onDelete: Cascade)
+
+  @@index([verificationRequestId])
+  @@index([severity])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String?  @db.Uuid
+  action       String
+  resourceType String
+  resourceId   String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([resourceType, resourceId])
+  @@index([createdAt])
+}

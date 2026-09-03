@@ -1,0 +1,4 @@
+import 'dotenv/config'; import { createServer } from 'node:http'; import { Server } from 'socket.io'; import { app } from './app.js'; import { env } from './config/env.js'; import { initSocket } from './sockets/io.js'; import { authenticateSocket } from './sockets/auth.js'; import { prisma } from './config/prisma.js';
+const httpServer=createServer(app); const io=new Server(httpServer,{cors:{origin:env.CORS_ORIGIN.split(',').map(s=>s.trim()),credentials:true}}); initSocket(io); io.use(authenticateSocket); io.on('connection',socket=>socket.join('authenticated'));
+const server=httpServer.listen(env.PORT, '0.0.0.0', ()=>console.log(`IdentityShield API listening on ${env.PORT}`));
+const shutdown=async()=>{server.close();await prisma.$disconnect();process.exit(0)};process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);

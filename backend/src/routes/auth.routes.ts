@@ -1,0 +1,2 @@
+import { Router } from 'express'; import { asyncHandler } from '../utils/async-handler.js'; import { requireAuth } from '../middleware/auth.js'; import * as c from '../controllers/auth.controller.js';
+export const authRouter=Router(); authRouter.post('/login',asyncHandler(c.login)); authRouter.get('/me',requireAuth,asyncHandler(c.me)); authRouter.post('/logout',requireAuth,asyncHandler(c.logout));

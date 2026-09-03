@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "IdentityShield Verification"
+description = "An officer-facing identity verification console for reviewing passport documents, comparing OCR and MRZ data, assessing tamper signals, and making explainable risk decisions."
+version = "1.0.0"
+id = "artifacts/identityshield"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21425
+
+[services.development]
+run = "pnpm --filter @workspace/identityshield run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/identityshield", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/identityshield/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21425"
+BASE_PATH = "/"
