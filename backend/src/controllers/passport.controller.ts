@@ -10,7 +10,10 @@ import { uuidParam } from '../utils/ids.js';
 
 export const list: RequestHandler = async (req, res) => {
   const query = passportListQuerySchema.parse(req.query);
-  res.json(await service.listPassports(query));
+
+  res.json(
+    await service.listPassports(query)
+  );
 };
 
 export const search: RequestHandler = async (req, res) => {
@@ -35,7 +38,12 @@ export const search: RequestHandler = async (req, res) => {
 
 export const get: RequestHandler = async (req, res) => {
   const p = await service.getPassport(
-    uuidParam(String(req.params.id), 'passport id')
+    uuidParam(
+      Array.isArray(req.params.id)
+        ? req.params.id[0]
+        : req.params.id,
+      'passport id'
+    )
   );
 
   if (!p) {
@@ -58,7 +66,12 @@ export const update: RequestHandler = async (req, res) => {
   res.json(
     await service.updatePassport(
       req.user!.id,
-      uuidParam(String(req.params.id), 'passport id'),
+      uuidParam(
+        Array.isArray(req.params.id)
+          ? req.params.id[0]
+          : req.params.id,
+        'passport id'
+      ),
       passportUpdateSchema.parse(req.body)
     )
   );
@@ -67,7 +80,12 @@ export const update: RequestHandler = async (req, res) => {
 export const remove: RequestHandler = async (req, res) => {
   await service.deletePassport(
     req.user!.id,
-    uuidParam(String(req.params.id), 'passport id')
+    uuidParam(
+      Array.isArray(req.params.id)
+        ? req.params.id[0]
+        : req.params.id,
+      'passport id'
+    )
   );
 
   res.status(204).send();
