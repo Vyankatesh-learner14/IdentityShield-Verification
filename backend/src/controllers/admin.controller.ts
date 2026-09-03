@@ -9,12 +9,24 @@ import { adminListQuerySchema } from '../validators/query.js';
 import { uuidParam } from '../utils/ids.js';
 
 export const users: RequestHandler = async (req, res) => {
-  const { page, pageSize, q = '' } = adminListQuerySchema.parse(req.query);
+  const { page, pageSize, q = '' } =
+    adminListQuerySchema.parse(req.query);
+
   const where: Prisma.UserWhereInput = q
     ? {
         OR: [
-          { name: { contains: q, mode: 'insensitive' } },
-          { email: { contains: q, mode: 'insensitive' } },
+          {
+            name: {
+              contains: q,
+              mode: 'insensitive',
+            },
+          },
+          {
+            email: {
+              contains: q,
+              mode: 'insensitive',
+            },
+          },
         ],
       }
     : {};
@@ -22,11 +34,16 @@ export const users: RequestHandler = async (req, res) => {
   const [rows, total] = await prisma.$transaction([
     prisma.user.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: {
+        createdAt: 'desc',
+      },
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    prisma.user.count({ where }),
+
+    prisma.user.count({
+      where,
+    }),
   ]);
 
   res.json({
@@ -40,6 +57,7 @@ export const users: RequestHandler = async (req, res) => {
 
 export const createUser: RequestHandler = async (req, res) => {
   const d = userCreateSchema.parse(req.body);
+
   const user = await prisma.user.create({
     data: {
       name: d.name,
@@ -49,9 +67,15 @@ export const createUser: RequestHandler = async (req, res) => {
     },
   });
 
-  await audit(req.user!.id, 'USER_CREATED', 'User', user.id, {
-    role: user.role,
-  });
+  await audit(
+    req.user!.id,
+    'USER_CREATED',
+    'User',
+    user.id,
+    {
+      role: user.role,
+    }
+  );
 
   res.status(201).json(safeUser(user));
 };
@@ -63,13 +87,20 @@ export const updateUser: RequestHandler = async (req, res) => {
   const user = await prisma.user.update({
     where: {
       id: uuidParam(
-        Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+        Array.isArray(req.params.id)
+          ? req.params.id[0]
+          : req.params.id,
         'user id'
       ),
     },
+
     data: {
       ...rest,
-      ...(password ? { passwordHash: await argon2.hash(password) } : {}),
+      ...(password
+        ? {
+            passwordHash: await argon2.hash(password),
+          }
+        : {}),
     },
   });
 
@@ -78,24 +109,48 @@ export const updateUser: RequestHandler = async (req, res) => {
     d.role ? 'ROLE_CHANGED' : 'USER_UPDATED',
     'User',
     user.id,
-    { fields: Object.keys(d) }
+    {
+      fields: Object.keys(d),
+    }
   );
 
   if (d.status === 'DISABLED') {
-    await audit(req.user!.id, 'ACCOUNT_DISABLED', 'User', user.id);
+    await audit(
+      req.user!.id,
+      'ACCOUNT_DISABLED',
+      'User',
+      user.id
+    );
   }
 
   res.json(safeUser(user));
 };
 
 export const passports: RequestHandler = async (req, res) => {
-  const { page, pageSize, q = '' } = adminListQuerySchema.parse(req.query);
+  const { page, pageSize, q = '' } =
+    adminListQuerySchema.parse(req.query);
+
   const where: Prisma.PassportWhereInput = q
     ? {
         OR: [
-          { passportNumber: { contains: q, mode: 'insensitive' } },
-          { fullName: { contains: q, mode: 'insensitive' } },
-          { nationality: { contains: q, mode: 'insensitive' } },
+          {
+            passportNumber: {
+              contains: q,
+              mode: 'insensitive',
+            },
+          },
+          {
+            fullName: {
+              contains: q,
+              mode: 'insensitive',
+            },
+          },
+          {
+            nationality: {
+              contains: q,
+              mode: 'insensitive',
+            },
+          },
         ],
       }
     : {};
@@ -103,16 +158,28 @@ export const passports: RequestHandler = async (req, res) => {
   const [items, total] = await prisma.$transaction([
     prisma.passport.findMany({
       where,
+
       include: {
         creator: {
-          select: { id: true, name: true, email: true },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
         },
       },
-      orderBy: { createdAt: 'desc' },
+
+      orderBy: {
+        createdAt: 'desc',
+      },
+
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    prisma.passport.count({ where }),
+
+    prisma.passport.count({
+      where,
+    }),
   ]);
 
   res.json({
@@ -125,13 +192,29 @@ export const passports: RequestHandler = async (req, res) => {
 };
 
 export const auditLogs: RequestHandler = async (req, res) => {
-  const { page, pageSize, q = '' } = adminListQuerySchema.parse(req.query);
+  const { page, pageSize, q = '' } =
+    adminListQuerySchema.parse(req.query);
+
   const where: Prisma.AuditLogWhereInput = q
     ? {
         OR: [
-          { action: { contains: q, mode: 'insensitive' } },
-          { resourceType: { contains: q, mode: 'insensitive' } },
-          { resourceId: { equals: q } },
+          {
+            action: {
+              contains: q,
+              mode: 'insensitive',
+            },
+          },
+          {
+            resourceType: {
+              contains: q,
+              mode: 'insensitive',
+            },
+          },
+          {
+            resourceId: {
+              equals: q,
+            },
+          },
         ],
       }
     : {};
@@ -139,6 +222,7 @@ export const auditLogs: RequestHandler = async (req, res) => {
   const [items, total] = await prisma.$transaction([
     prisma.auditLog.findMany({
       where,
+
       include: {
         user: {
           select: {
@@ -149,11 +233,18 @@ export const auditLogs: RequestHandler = async (req, res) => {
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+
+      orderBy: {
+        createdAt: 'desc',
+      },
+
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    prisma.auditLog.count({ where }),
+
+    prisma.auditLog.count({
+      where,
+    }),
   ]);
 
   res.json({

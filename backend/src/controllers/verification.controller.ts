@@ -6,8 +6,12 @@ import { unlink } from 'node:fs/promises';
 import { uuidParam } from '../utils/ids.js';
 import { verificationListQuerySchema } from '../validators/query.js';
 
-const paramString = (value: string | string[] | undefined): string =>
-  Array.isArray(value) ? value[0] ?? '' : value ?? '';
+const paramString = (
+  value: string | string[] | undefined
+): string =>
+  Array.isArray(value)
+    ? value[0] ?? ''
+    : value ?? '';
 
 export const create: RequestHandler = async (req, res) => {
   const fields =
@@ -17,14 +21,18 @@ export const create: RequestHandler = async (req, res) => {
 
   const uploads = Object.values(fields).flat();
 
-  const files = Object.entries(fields).flatMap(([field, items]) =>
-    items.map((f) => ({
-      path: f.path,
-      filename: f.originalname,
-      mimetype: f.mimetype,
-      size: f.size,
-      documentType: field === 'personPhoto' ? 'PERSON_PHOTO' : 'DOCUMENT',
-    }))
+  const files = Object.entries(fields).flatMap(
+    ([field, items]) =>
+      items.map((f) => ({
+        path: f.path,
+        filename: f.originalname,
+        mimetype: f.mimetype,
+        size: f.size,
+        documentType:
+          field === 'personPhoto'
+            ? 'PERSON_PHOTO'
+            : 'DOCUMENT',
+      }))
   );
 
   try {
@@ -45,13 +53,16 @@ export const create: RequestHandler = async (req, res) => {
     );
   } finally {
     await Promise.allSettled(
-      uploads.map((file) => unlink(file.path).catch(() => undefined))
+      uploads.map((file) =>
+        unlink(file.path).catch(() => undefined)
+      )
     );
   }
 };
 
 export const list: RequestHandler = async (req, res) => {
-  const query = verificationListQuerySchema.parse(req.query);
+  const query =
+    verificationListQuerySchema.parse(req.query);
 
   res.json(
     await service.listVerifications(
@@ -83,16 +94,23 @@ export const get: RequestHandler = async (req, res) => {
   res.json(v);
 };
 
-export const decision: RequestHandler = async (req, res) => {
+export const decision: RequestHandler = async (
+  req,
+  res
+) => {
   const id = uuidParam(
     paramString(req.params.id),
     'verification id'
   );
 
-  const d = String(req.body?.decision ?? '').toUpperCase();
+  const d = String(
+    req.body?.decision ?? ''
+  ).toUpperCase();
 
   if (!['CLEAR', 'REVIEW', 'REJECTED'].includes(d)) {
-    throw badRequest('Invalid verification decision');
+    throw badRequest(
+      'Invalid verification decision'
+    );
   }
 
   res.json(
@@ -105,7 +123,10 @@ export const decision: RequestHandler = async (req, res) => {
   );
 };
 
-export const process: RequestHandler = async (req, res) => {
+export const process: RequestHandler = async (
+  req,
+  res
+) => {
   const id = uuidParam(
     paramString(req.params.id),
     'verification id'
@@ -114,7 +135,9 @@ export const process: RequestHandler = async (req, res) => {
   const body = req.body?.analysis;
 
   if (!body || typeof body !== 'object') {
-    throw badRequest('Screening analysis is required');
+    throw badRequest(
+      'Screening analysis is required'
+    );
   }
 
   res.json(
@@ -127,7 +150,10 @@ export const process: RequestHandler = async (req, res) => {
   );
 };
 
-export const results: RequestHandler = async (req, res) => {
+export const results: RequestHandler = async (
+  req,
+  res
+) => {
   const id = uuidParam(
     paramString(req.params.id),
     'verification id'
@@ -140,7 +166,9 @@ export const results: RequestHandler = async (req, res) => {
   );
 
   if (!r) {
-    throw notFound('Verification not found');
+    throw notFound(
+      'Verification not found'
+    );
   }
 
   res.json(r);

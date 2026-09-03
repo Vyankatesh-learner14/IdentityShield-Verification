@@ -8,17 +8,34 @@ import * as service from '../services/passport.service.js';
 import { notFound } from '../utils/http.js';
 import { uuidParam } from '../utils/ids.js';
 
-const paramString = (value: string | string[] | undefined): string =>
-  Array.isArray(value) ? value[0] ?? '' : value ?? '';
+const paramString = (
+  value: string | string[] | undefined
+): string =>
+  Array.isArray(value)
+    ? value[0] ?? ''
+    : value ?? '';
 
-export const list: RequestHandler = async (req, res) => {
-  const query = passportListQuerySchema.parse(req.query);
-  res.json(await service.listPassports(query));
+export const list: RequestHandler = async (
+  req,
+  res
+) => {
+  const query =
+    passportListQuerySchema.parse(req.query);
+
+  res.json(
+    await service.listPassports(query)
+  );
 };
 
-export const search: RequestHandler = async (req, res) => {
-  const query = passportListQuerySchema.parse(req.query);
+export const search: RequestHandler = async (
+  req,
+  res
+) => {
+  const query =
+    passportListQuerySchema.parse(req.query);
+
   const rawQ = req.query.q;
+
   const q =
     typeof rawQ === 'string'
       ? rawQ
@@ -34,9 +51,15 @@ export const search: RequestHandler = async (req, res) => {
   );
 };
 
-export const get: RequestHandler = async (req, res) => {
+export const get: RequestHandler = async (
+  req,
+  res
+) => {
   const p = await service.getPassport(
-    uuidParam(paramString(req.params.id), 'passport id')
+    uuidParam(
+      paramString(req.params.id),
+      'passport id'
+    )
   );
 
   if (!p) {
@@ -46,7 +69,10 @@ export const get: RequestHandler = async (req, res) => {
   res.json(p);
 };
 
-export const create: RequestHandler = async (req, res) => {
+export const create: RequestHandler = async (
+  req,
+  res
+) => {
   res.status(201).json(
     await service.createPassport(
       req.user!.id,
@@ -55,20 +81,32 @@ export const create: RequestHandler = async (req, res) => {
   );
 };
 
-export const update: RequestHandler = async (req, res) => {
+export const update: RequestHandler = async (
+  req,
+  res
+) => {
   res.json(
     await service.updatePassport(
       req.user!.id,
-      uuidParam(paramString(req.params.id), 'passport id'),
+      uuidParam(
+        paramString(req.params.id),
+        'passport id'
+      ),
       passportUpdateSchema.parse(req.body)
     )
   );
 };
 
-export const remove: RequestHandler = async (req, res) => {
+export const remove: RequestHandler = async (
+  req,
+  res
+) => {
   await service.deletePassport(
     req.user!.id,
-    uuidParam(paramString(req.params.id), 'passport id')
+    uuidParam(
+      paramString(req.params.id),
+      'passport id'
+    )
   );
 
   res.status(204).send();
