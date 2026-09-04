@@ -323,7 +323,7 @@ function ProtectedAdmin({ children }: { children: ReactNode }) { const account=g
 function NotFoundPage(){ return <div className="mx-auto max-w-[900px] px-5 py-16 md:px-10"><div className="rounded-2xl border border-[#d6e2e4] bg-white p-8 text-center shadow-quiet"><div className="font-mono text-[10px] uppercase tracking-[.18em] text-[#4a9e95]">404 / Route not found</div><h1 className="mt-3 text-[26px] font-extrabold text-[#263f46]">This IdentityShield page does not exist.</h1><p className="mx-auto mt-2 max-w-md text-[12px] leading-relaxed text-[#789097]">Return to the workspace or use the navigation to continue.</p><Link href="/workspace" className="mt-6 inline-flex rounded-lg bg-[#226e69] px-5 py-3 text-[11px] font-bold text-white">Back to workspace</Link></div></div>; }
 
 function Router() {
-  const [history, setHistory] = useState<Verification[]>([]); const [newOpen, setNewOpen] = useState(false); const [ready, setReady] = useState(false);
+  const [history, setHistory] = useState<Verification[]>([]); const [newOpen, setNewOpen] = useState(false); const [ready, setReady] = useState(true);
   useEffect(() => {
   let cancelled = false;
 
