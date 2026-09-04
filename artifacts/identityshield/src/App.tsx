@@ -325,10 +325,44 @@ function NotFoundPage(){ return <div className="mx-auto max-w-[900px] px-5 py-16
 function Router() {
   const [history, setHistory] = useState<Verification[]>([]); const [newOpen, setNewOpen] = useState(false); const [ready, setReady] = useState(false);
   useEffect(() => {
-    let cancelled = false;
-    authApi.me().then(user => { if (!cancelled) { setAccount({ name:user.name, email:user.email, role:user.role, createdAt:user.createdAt }); setReady(true); } }).catch(() => { if (!cancelled) { setAccount(null); setReady(true); } });
-    return () => { cancelled = true; };
-  }, []);
+  let cancelled = false;
+
+  const finishStartup = () => {
+    if (!cancelled) {
+      setAccount(null);
+      setReady(true);
+    }
+  };
+
+  const timeout = window.setTimeout(() => {
+    finishStartup();
+  }, 5000);
+
+  authApi
+    .me()
+    .then((user) => {
+      if (!cancelled) {
+        setAccount({
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          createdAt: user.createdAt,
+        });
+        setReady(true);
+      }
+    })
+    .catch(() => {
+      finishStartup();
+    })
+    .finally(() => {
+      window.clearTimeout(timeout);
+    });
+
+  return () => {
+    cancelled = true;
+    window.clearTimeout(timeout);
+  };
+}, []);
   useEffect(() => {
     if (!getAccount()) return;
     verificationApi.list({ page:1, pageSize:50 }).then(result => setHistory(result.items.map(backendVerificationToUi))).catch(() => setHistory([]));

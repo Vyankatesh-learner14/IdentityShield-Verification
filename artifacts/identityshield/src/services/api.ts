@@ -29,7 +29,19 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: 'include' });
+    const controller = new AbortController();
+const timeout = window.setTimeout(() => controller.abort(), 15000);
+
+try {
+  response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers,
+    credentials: 'include',
+    signal: controller.signal,
+  });
+} finally {
+  window.clearTimeout(timeout);
+}
   } catch {
     throw new ApiError('The IdentityShield API is unavailable. Check the backend connection.', 0);
   }
