@@ -8,7 +8,7 @@ import { AdminDashboardPage, AdminUsersPage, AdminPassportsPage, AdminAuditLogsP
 import { authApi, passportApi, verificationApi } from '@/services/api';
 import type { Role } from '@/types/api';
 import { connectSocket, disconnectSocket } from '@/services/socket';
-import { Activity, AlertTriangle, ArrowLeft, Camera, UserRound, ArrowUpRight, BadgeCheck, Bell, BookOpen, Check, ChevronDown, ClipboardCheck, Clock3, Database, FileCheck2, FileSearch, FileText, Fingerprint, History, Info, LockKeyhole, Menu, Search, Shield, Upload, X, XCircle, ScanFace } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Camera, UserRound, ArrowUpRight, BadgeCheck, Bell, BookOpen, Check, ClipboardCheck, Clock3, Database, FileCheck2, FileSearch, FileText, Fingerprint, History, Info, LockKeyhole, Menu, Search, Shield, Upload, X, XCircle, ScanFace } from 'lucide-react';
 import { analyzeUploadedDocument } from '@/lib/verification';
 import type { VerificationAnalysis } from '@/lib/verification';
 
@@ -31,7 +31,9 @@ type LocalAccount = { name: string; email: string; role: Role; createdAt: string
 function getAccount(): LocalAccount | null { return currentAccount; }
 function setAccount(account: LocalAccount | null) { currentAccount = account; }
 async function logout() { try { await authApi.logout(); } catch {} currentAccount = null; }
+
 function formatDate(value: string) {
+
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
@@ -40,6 +42,11 @@ function formatTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+}
+
+function shortHash(value?: string | null) {
+  if (!value) return 'Unavailable';
+  return `${value.slice(0, 24)}...`;
 }
 
 function backendVerificationToUi(v: import('@/types/api').VerificationRequest): Verification {
@@ -71,10 +78,13 @@ function backendVerificationToUi(v: import('@/types/api').VerificationRequest): 
   };
 }
 
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-function stripBase(path: string) {
-  return basePath && path.startsWith(basePath) ? path.slice(basePath.length) || '/' : path;
-}
+// Vite uses "./" for a relative production asset base. Wouter expects a URL
+// path base, not ".". At the Vercel root the router base should therefore be "".
+const viteBaseUrl = import.meta.env.BASE_URL;
+const basePath =
+  viteBaseUrl === './' || viteBaseUrl === '/'
+    ? ''
+    : viteBaseUrl.replace(/\/$/, '');
 
 const IconMark = ({ compact = false }: { compact?: boolean }) => <div className="flex items-center gap-3"><div className="relative grid size-9 place-items-center rounded-[11px] bg-[#3fc6b5] text-[#102b30] shadow-[0_6px_14px_rgba(63,198,181,.25)]"><Shield size={20} strokeWidth={2.6}/><span className="absolute right-[7px] top-[7px] size-1.5 rounded-full bg-[#f8ba51]"/></div>{!compact && <div><div className="text-[15px] font-extrabold tracking-[-.03em] text-white">identity<span className="text-[#7de0d3]">shield</span></div><div className="mt-0.5 font-mono text-[8px] uppercase tracking-[.18em] text-[#91a8ae]">verification console</div></div>}</div>;
 
@@ -102,7 +112,7 @@ function Shell({ children }: { children: ReactNode }) {
     </aside>
     {mobile && <button aria-label="Close menu" data-testid="button-close-menu" onClick={() => setMobile(false)} className="fixed inset-0 z-20 bg-[#10282c]/40 md:hidden"><span className="sr-only">Close</span></button>}
     <main className="relative min-w-0 flex-1">
-      <header className="flex h-[72px] items-center justify-between border-b border-[#d6e0e5] bg-[#f5f8fa]/90 px-5 backdrop-blur-md md:px-10"><div className="flex items-center gap-3"><button data-testid="button-open-menu" onClick={() => setMobile(true)} className="rounded-lg p-2 text-[#35515a] hover:bg-[#e6eff1] md:hidden"><Menu size={20}/></button><div className="hidden font-mono text-[10px] uppercase tracking-[.18em] text-[#779098] md:block">{location === '/history' ? 'Case archive' : location.startsWith('/report') ? 'Verification report' : 'Live workspace'}</div></div><div className="flex items-center gap-4"><div className="hidden items-center gap-2 text-[11px] text-[#627a81] sm:flex"><span className="size-2 rounded-full bg-[#43c5a9] shadow-[0_0_0_3px_#d8f3ed]"/> Systems operational</div><button data-testid="button-notifications" className="relative rounded-lg p-2 text-[#58727a] hover:bg-[#e6eff1]"><Bell size={18}/><span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-[#e6a842]"/></button><div className="hidden h-7 w-px bg-[#d6e0e5] sm:block"/><span className="font-mono text-[10px] text-[#789098]">UTC+01:00</span></div></header>
+      <header className="flex h-[72px] items-center justify-between border-b border-[#d6e0e5] bg-[#f5f8fa]/90 px-5 backdrop-blur-md md:px-10"><div className="flex items-center gap-3"><button data-testid="button-open-menu" onClick={() => setMobile(true)} className="rounded-lg p-2 text-[#35515a] hover:bg-[#e6eff1] md:hidden"><Menu size={20}/></button><div className="hidden font-mono text-[10px] uppercase tracking-[.18em] text-[#779098] md:block">{location === '/history' ? 'Case archive' : location.startsWith('/report') ? 'Verification report' : 'Live workspace'}</div></div><div className="flex items-center gap-4"><div className="hidden items-center gap-2 text-[11px] text-[#627a81] sm:flex"><span className="size-2 rounded-full bg-[#43c5a9] shadow-[0_0_0_3px_#d8f3ed]"/> Systems operational</div><button data-testid="button-notifications" className="relative rounded-lg p-2 text-[#58727a] hover:bg-[#e6eff1]"><Bell size={18}/><span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-[#e6a842]"/></button><div className="hidden h-7 w-px bg-[#d6e0e5] sm:block"/><span className="font-mono text-[10px] text-[#789098]">{Intl.DateTimeFormat().resolvedOptions().timeZone}</span></div></header>
       {children}
     </main>
   </div>;
@@ -270,7 +280,7 @@ function ReportPage({ history, onDecision }: { history: Verification[]; onDecisi
   if (loading) return <div className="mx-auto max-w-[800px] px-5 py-20 text-center font-mono text-[11px] text-[#5e7b81]">Loading verification report…</div>;
   if (!item) return <div className="mx-auto max-w-[800px] px-5 py-20 text-center"><XCircle className="mx-auto text-[#ba605a]" size={35}/><h1 className="mt-4 text-2xl font-extrabold text-[#294149]">{loadError || 'Verification not found'}</h1><Link data-testid="link-back-history-missing" href="/history" className="mt-4 inline-flex text-[12px] font-bold text-[#3b8f85]">Return to history</Link></div>;
   const decision = item.metadata.decision;
-  return <div className="mx-auto max-w-[1320px] px-5 py-8 md:px-10 md:py-10"><button data-testid="button-back-report" onClick={() => setLocation('/history')} className="mb-7 inline-flex items-center gap-2 text-[11px] font-bold text-[#668187] hover:text-[#2e7470]"><ArrowLeft size={15}/> Back to history</button><PageTitle eyebrow={`Case report · ${item.id}`} title={item.personName} description={`${item.documentType} issued by ${item.nationality} · reviewed ${formatDate(item.createdAt)} at ${formatTime(item.createdAt)}`} action={<div className="flex items-center gap-2"><button data-testid="button-print-report" onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#cbdcde] bg-white px-3 text-[11px] font-bold text-[#4c6c73] hover:border-[#79bcb4]"><ClipboardCheck size={15}/> Print report</button></div>}/><div className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]"><section className="rounded-2xl border border-[#d6e2e4] bg-white p-6 shadow-quiet md:p-7"><div className="flex flex-col justify-between gap-5 border-b border-[#e4edef] pb-6 sm:flex-row sm:items-center"><div><div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#91a4a8]">Final assessment</div><div className="mt-2 flex items-center gap-3"><StatusPill status={item.riskLevel}>{item.riskLevel} risk</StatusPill><span className="font-mono text-[10px] text-[#91a4a8]">STATUS / {item.status.toUpperCase()}</span></div></div><RiskScore score={item.riskScore}/></div><div className="mt-6 grid gap-3 sm:grid-cols-3">{[['Document integrity', item.tamperingScore, '100% = no tamper signal'], ['Photo integrity', item.faceSimilarity, 'Visual portrait similarity'], ['Reference match', item.consistency, 'Supplied dataset match']].map(([label, score, caption]) => <div key={label as string} className="rounded-xl bg-[#f5f9f9] p-4"><div className="font-mono text-[9px] uppercase tracking-[.1em] text-[#91a4a8]">{label as string}</div><div className="mt-2 text-[24px] font-extrabold tracking-[-.05em] text-[#314950]">{Number(score).toFixed(1)}<span className="text-[12px] text-[#8da0a4]">%</span></div><div className="mt-1 text-[10px] text-[#7f9499]">{caption as string}</div></div>)}</div></section><section className="rounded-2xl border border-[#d6e2e4] bg-[#193a40] p-6 text-[#e3f2f1] shadow-quiet md:p-7"><div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.16em] text-[#80d4c8]"><Shield size={14}/> Officer decision</div><h2 className="mt-3 text-[21px] font-extrabold tracking-[-.04em]">Record an outcome</h2><p className="mt-2 text-[11px] leading-relaxed text-[#9fc0c2]">Your decision becomes part of the local audit trail for this case.</p><div className="mt-6 space-y-2">{([['approved', 'Approve entry', 'Evidence supports this identity'], ['referred', 'Refer for secondary review', 'Keep case open for escalation'], ['rejected', 'Reject entry', 'Evidence does not support entry']] as const).map(([value, label, detail]) => <button data-testid={`button-decision-${value}`} key={value} onClick={() => onDecision(item.id, value)} className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${decision === value ? 'border-[#63d0c0] bg-[#28565a]' : 'border-[#356067] bg-[#21484e] hover:border-[#6abdb3]'}`}><span className={`grid size-7 place-items-center rounded-full ${value === 'approved' ? 'bg-[#a1e5d6] text-[#1a625c]' : value === 'referred' ? 'bg-[#f1cf81] text-[#765918]' : 'bg-[#e99d98] text-[#7c302d]'}`}>{value === 'approved' ? <Check size={14}/> : value === 'referred' ? <Clock3 size={14}/> : <X size={14}/>}</span><span className="flex-1"><span className="block text-[11px] font-bold">{label}</span><span className="mt-0.5 block text-[10px] text-[#9fc0c2]">{detail}</span></span>{decision === value && <BadgeCheck size={16} className="text-[#83dfd1]"/>}</button>)}</div>{decision && <div className="mt-5 flex items-center gap-2 rounded-lg bg-[#28565a] px-3 py-2 text-[10px] text-[#b4e6df]"><Check size={13}/> Decision saved to central database · {decision}</div>}</section></div>{item.analysis && <section className="mt-5 rounded-2xl border border-[#d6e2e4] bg-white p-6 shadow-quiet md:p-7"><div className="flex flex-col justify-between gap-4 border-b border-[#e5edef] pb-5 md:flex-row md:items-center"><div><div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#4a9e95]">Forensic field report</div><h2 className="mt-1 text-[19px] font-extrabold tracking-[-.03em] text-[#2c444b]">What changed?</h2><p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#7b9095]">The report compares the upload with the closest document in your supplied dataset and highlights suspicious regions. This is a prototype visual-forensics signal, not a government authenticity determination.</p></div>{item.uploadedFile && <span className="font-mono text-[10px] text-[#8da1a5]">FILE / {item.uploadedFile}</span>}</div><div className="mt-5 grid gap-4 lg:grid-cols-[.8fr_1.2fr]"><div>{item.analysis.referenceImage && <div className="overflow-hidden rounded-xl border border-[#dce7e8] bg-[#f6f9f9]"><img src={item.analysis.referenceImage} alt="Matched dataset reference" className="max-h-[390px] w-full object-contain"/><div className="border-t border-[#dce7e8] px-3 py-2 font-mono text-[9px] uppercase tracking-[.1em] text-[#83999e]">Matched reference document #{item.analysis.matchedReferenceId}</div></div>}{!item.analysis.referenceImage && <div className="grid min-h-[180px] place-items-center rounded-xl border border-dashed border-[#d6e1e3] bg-[#f8fbfb] p-6 text-center text-[11px] text-[#80959a]"><XCircle size={25} className="mb-2 text-[#b75c56]"/>No supplied reference document was authenticated.</div>}</div><div className="overflow-hidden rounded-xl border border-[#dce7e8]"><div className="grid grid-cols-[1fr_.75fr_2fr] gap-3 border-b border-[#e3ecee] bg-[#f7fafa] px-4 py-3 font-mono text-[9px] uppercase tracking-[.1em] text-[#91a4a8]"><span>Field</span><span>Result</span><span>Evidence</span></div>{item.analysis.fieldFindings.map((finding) => <div key={finding.field} className={`grid grid-cols-[1fr_.75fr_2fr] gap-3 border-b border-[#edf2f3] px-4 py-3 last:border-0 ${finding.status === 'suspicious' ? 'bg-[#fff4f2]' : ''}`}><div><div className="text-[11px] font-bold text-[#415e65]">{finding.field}</div>{finding.referenceValue && <div className="mt-1 font-mono text-[9px] text-[#9aabad]">REF / {finding.referenceValue}</div>}</div><div><StatusPill status={finding.status === 'pass' ? 'passed' : finding.status === 'suspicious' ? 'failed' : 'review'}>{finding.status === 'pass' ? 'Consistent' : finding.status === 'suspicious' ? 'Suspicious' : 'Unavailable'}</StatusPill><div className="mt-1 font-mono text-[9px] text-[#82969b]">{finding.score}%</div></div><div className="text-[10px] leading-relaxed text-[#70868c]">{finding.detail}</div></div>)}</div></div><div className="mt-4 rounded-lg bg-[#f0f6f6] p-3 font-mono text-[9px] leading-relaxed text-[#71878c]">METHOD / {item.analysis.method}</div></section>}<div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr]"><section className="rounded-2xl border border-[#d6e2e4] bg-white p-6 shadow-quiet md:p-7"><div className="mb-5 flex items-center justify-between"><div><div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#4a9e95]">Explainability layer</div><h2 className="mt-1 text-[18px] font-extrabold tracking-[-.03em] text-[#2c444b]">Evidence modules</h2></div><span className="font-mono text-[10px] text-[#9aabad]">{item.modules.length} CHECKS</span></div><div className="grid gap-3 sm:grid-cols-2">{item.modules.map((module) => <ModuleCard key={module.name} module={module}/>)}</div></section><section className="rounded-2xl border border-[#d6e2e4] bg-white p-6 shadow-quiet md:p-7"><div className="mb-5 flex items-center gap-2"><BookOpen size={17} className="text-[#3c9c91]"/><div><div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#4a9e95]">Source record</div><h2 className="mt-1 text-[18px] font-extrabold tracking-[-.03em] text-[#2c444b]">Document & identity data</h2></div></div><div className="grid grid-cols-2 gap-x-6 gap-y-4">{[['Passport number', item.passportNumber], ['Date of birth', item.dateOfBirth], ['Issue date', item.issueDate], ['Expiry date', item.expiryDate], ['Reference match', `${item.consistency.toFixed(1)}%`], ['Issuing country', item.metadata.issuingCountry]].map(([key, value]) => <div key={key}><div className="font-mono text-[9px] uppercase tracking-[.1em] text-[#9aaeb2]">{key}</div><div className="mt-1 text-[12px] font-semibold text-[#526c73]">{value}</div></div>)}</div><div className="mt-6 border-t border-[#e5edef] pt-5"><div className="mb-2 font-mono text-[9px] uppercase tracking-[.12em] text-[#9aaeb2]">Reference MRZ</div>{item.mrzFields.map((line) => <div key={line} className="overflow-hidden whitespace-nowrap rounded bg-[#f3f7f7] px-3 py-2 font-mono text-[9px] tracking-[.07em] text-[#658187]">{line}</div>)}</div><div className="mt-5 rounded-lg bg-[#f0f6f6] p-3 text-[10px] leading-relaxed text-[#71878c]"><div className="flex items-start gap-2"><Info size={14} className="mt-0.5 shrink-0 text-[#5b9895]"/><span>The dataset screening result is based only on the documents supplied with this prototype; it is not a live government or watchlist service.</span></div>{item.analysis && <div className="mt-3 border-t border-[#dce7e8] pt-3 font-mono text-[9px]"><div>DOC HASH / {(item.documentHash ?? item.analysis.documentHash).slice(0,24)}...</div><div className="mt-1">PRIVATE LEDGER / {item.analysis.auditHash ? item.analysis.auditHash.slice(0,24) + '...' : 'legacy record'}</div></div>}</div></section></div></div>;
+  return <div className="mx-auto max-w-[1320px] px-5 py-8 md:px-10 md:py-10"><button data-testid="button-back-report" onClick={() => setLocation('/history')} className="mb-7 inline-flex items-center gap-2 text-[11px] font-bold text-[#668187] hover:text-[#2e7470]"><ArrowLeft size={15}/> Back to history</button><PageTitle eyebrow={`Case report · ${item.id}`} title={item.personName} description={`${item.documentType} issued by ${item.nationality} · reviewed ${formatDate(item.createdAt)} at ${formatTime(item.createdAt)}`} action={<div className="flex items-center gap-2"><button data-testid="button-print-report" onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#cbdcde] bg-white px-3 text-[11px] font-bold text-[#4c6c73] hover:border-[#79bcb4]"><ClipboardCheck size={15}/> Print report</button></div>}/><div className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]"><section className="rounded-2xl border border-[#d6e2e4] bg-white p-6 shadow-quiet md:p-7"><div className="flex flex-col justify-between gap-5 border-b border-[#e4edef] pb-6 sm:flex-row sm:items-center"><div><div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#91a4a8]">Final assessment</div><div className="mt-2 flex items-center gap-3"><StatusPill status={item.riskLevel}>{item.riskLevel} risk</StatusPill><span className="font-mono text-[10px] text-[#91a4a8]">STATUS / {item.status.toUpperCase()}</span></div></div><RiskScore score={item.riskScore}/></div><div className="mt-6 grid gap-3 sm:grid-cols-3">{[['Document integrity', item.tamperingScore, '100% = no tamper signal'], ['Photo integrity', item.faceSimilarity, 'Visual portrait similarity'], ['Reference match', item.consistency, 'Supplied dataset match']].map(([label, score, caption]) => <div key={label as string} className="rounded-xl bg-[#f5f9f9] p-4"><div className="font-mono text-[9px] uppercase tracking-[.1em] text-[#91a4a8]">{label as string}</div><div className="mt-2 text-[24px] font-extrabold tracking-[-.05em] text-[#314950]">{Number(score).toFixed(1)}<span className="text-[12px] text-[#8da0a4]">%</span></div><div className="mt-1 text-[10px] text-[#7f9499]">{caption as string}</div></div>)}</div></section><section className="rounded-2xl border border-[#d6e2e4] bg-[#193a40] p-6 text-[#e3f2f1] shadow-quiet md:p-7"><div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[.16em] text-[#80d4c8]"><Shield size={14}/> Officer decision</div><h2 className="mt-3 text-[21px] font-extrabold tracking-[-.04em]">Record an outcome</h2><p className="mt-2 text-[11px] leading-relaxed text-[#9fc0c2]">Your decision becomes part of the local audit trail for this case.</p><div className="mt-6 space-y-2">{([['approved', 'Approve entry', 'Evidence supports this identity'], ['referred', 'Refer for secondary review', 'Keep case open for escalation'], ['rejected', 'Reject entry', 'Evidence does not support entry']] as const).map(([value, label, detail]) => <button data-testid={`button-decision-${value}`} key={value} onClick={() => onDecision(item.id, value)} className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left transition ${decision === value ? 'border-[#63d0c0] bg-[#28565a]' : 'border-[#356067] bg-[#21484e] hover:border-[#6abdb3]'}`}><span className={`grid size-7 place-items-center rounded-full ${value === 'approved' ? 'bg-[#a1e5d6] text-[#1a625c]' : value === 'referred' ? 'bg-[#f1cf81] text-[#765918]' : 'bg-[#e99d98] text-[#7c302d]'}`}>{value === 'approved' ? <Check size={14}/> : value === 'referred' ? <Clock3 size={14}/> : <X size={14}/>}</span><span className="flex-1"><span className="block text-[11px] font-bold">{label}</span><span className="mt-0.5 block text-[10px] text-[#9fc0c2]">{detail}</span></span>{decision === value && <BadgeCheck size={16} className="text-[#83dfd1]"/>}</button>)}</div>{decision && <div className="mt-5 flex items-center gap-2 rounded-lg bg-[#28565a] px-3 py-2 text-[10px] text-[#b4e6df]"><Check size={13}/> Decision saved to central database · {decision}</div>}</section></div>{item.analysis && <section className="mt-5 rounded-2xl border border-[#d6e2e4] bg-white p-6 shadow-quiet md:p-7"><div className="flex flex-col justify-between gap-4 border-b border-[#e5edef] pb-5 md:flex-row md:items-center"><div><div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#4a9e95]">Forensic field report</div><h2 className="mt-1 text-[19px] font-extrabold tracking-[-.03em] text-[#2c444b]">What changed?</h2><p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#7b9095]">The report compares the upload with the closest document in your supplied dataset and highlights suspicious regions. This is a prototype visual-forensics signal, not a government authenticity determination.</p></div>{item.uploadedFile && <span className="font-mono text-[10px] text-[#8da1a5]">FILE / {item.uploadedFile}</span>}</div><div className="mt-5 grid gap-4 lg:grid-cols-[.8fr_1.2fr]"><div>{item.analysis.referenceImage && <div className="overflow-hidden rounded-xl border border-[#dce7e8] bg-[#f6f9f9]"><img src={item.analysis.referenceImage} alt="Matched dataset reference" className="max-h-[390px] w-full object-contain"/><div className="border-t border-[#dce7e8] px-3 py-2 font-mono text-[9px] uppercase tracking-[.1em] text-[#83999e]">Matched reference document #{item.analysis.matchedReferenceId}</div></div>}{!item.analysis.referenceImage && <div className="grid min-h-[180px] place-items-center rounded-xl border border-dashed border-[#d6e1e3] bg-[#f8fbfb] p-6 text-center text-[11px] text-[#80959a]"><XCircle size={25} className="mb-2 text-[#b75c56]"/>No supplied reference document was authenticated.</div>}</div><div className="overflow-hidden rounded-xl border border-[#dce7e8]"><div className="grid grid-cols-[1fr_.75fr_2fr] gap-3 border-b border-[#e3ecee] bg-[#f7fafa] px-4 py-3 font-mono text-[9px] uppercase tracking-[.1em] text-[#91a4a8]"><span>Field</span><span>Result</span><span>Evidence</span></div>{item.analysis.fieldFindings.map((finding) => <div key={finding.field} className={`grid grid-cols-[1fr_.75fr_2fr] gap-3 border-b border-[#edf2f3] px-4 py-3 last:border-0 ${finding.status === 'suspicious' ? 'bg-[#fff4f2]' : ''}`}><div><div className="text-[11px] font-bold text-[#415e65]">{finding.field}</div>{finding.referenceValue && <div className="mt-1 font-mono text-[9px] text-[#9aabad]">REF / {finding.referenceValue}</div>}</div><div><StatusPill status={finding.status === 'pass' ? 'passed' : finding.status === 'suspicious' ? 'failed' : 'review'}>{finding.status === 'pass' ? 'Consistent' : finding.status === 'suspicious' ? 'Suspicious' : 'Unavailable'}</StatusPill><div className="mt-1 font-mono text-[9px] text-[#82969b]">{finding.score}%</div></div><div className="text-[10px] leading-relaxed text-[#70868c]">{finding.detail}</div></div>)}</div></div><div className="mt-4 rounded-lg bg-[#f0f6f6] p-3 font-mono text-[9px] leading-relaxed text-[#71878c]">METHOD / {item.analysis.method}</div></section>}<div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr]"><section className="rounded-2xl border border-[#d6e2e4] bg-white p-6 shadow-quiet md:p-7"><div className="mb-5 flex items-center justify-between"><div><div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#4a9e95]">Explainability layer</div><h2 className="mt-1 text-[18px] font-extrabold tracking-[-.03em] text-[#2c444b]">Evidence modules</h2></div><span className="font-mono text-[10px] text-[#9aabad]">{item.modules.length} CHECKS</span></div><div className="grid gap-3 sm:grid-cols-2">{item.modules.map((module) => <ModuleCard key={module.name} module={module}/>)}</div></section><section className="rounded-2xl border border-[#d6e2e4] bg-white p-6 shadow-quiet md:p-7"><div className="mb-5 flex items-center gap-2"><BookOpen size={17} className="text-[#3c9c91]"/><div><div className="font-mono text-[10px] uppercase tracking-[.15em] text-[#4a9e95]">Source record</div><h2 className="mt-1 text-[18px] font-extrabold tracking-[-.03em] text-[#2c444b]">Document & identity data</h2></div></div><div className="grid grid-cols-2 gap-x-6 gap-y-4">{[['Passport number', item.passportNumber], ['Date of birth', item.dateOfBirth], ['Issue date', item.issueDate], ['Expiry date', item.expiryDate], ['Reference match', `${item.consistency.toFixed(1)}%`], ['Issuing country', item.metadata.issuingCountry]].map(([key, value]) => <div key={key}><div className="font-mono text-[9px] uppercase tracking-[.1em] text-[#9aaeb2]">{key}</div><div className="mt-1 text-[12px] font-semibold text-[#526c73]">{value}</div></div>)}</div><div className="mt-6 border-t border-[#e5edef] pt-5"><div className="mb-2 font-mono text-[9px] uppercase tracking-[.12em] text-[#9aaeb2]">Reference MRZ</div>{item.mrzFields.map((line) => <div key={line} className="overflow-hidden whitespace-nowrap rounded bg-[#f3f7f7] px-3 py-2 font-mono text-[9px] tracking-[.07em] text-[#658187]">{line}</div>)}</div><div className="mt-5 rounded-lg bg-[#f0f6f6] p-3 text-[10px] leading-relaxed text-[#71878c]"><div className="flex items-start gap-2"><Info size={14} className="mt-0.5 shrink-0 text-[#5b9895]"/><span>The dataset screening result is based only on the documents supplied with this prototype; it is not a live government or watchlist service.</span></div>{item.analysis && <div className="mt-3 border-t border-[#dce7e8] pt-3 font-mono text-[9px]"><div>DOC HASH / {shortHash(item.documentHash ?? item.analysis.documentHash)}</div><div className="mt-1">PRIVATE LEDGER / {item.analysis.auditHash ? item.analysis.auditHash.slice(0,24) + '...' : 'legacy record'}</div></div>}</div></section></div></div>;
 }
 
 function MyDataPage() {
@@ -281,7 +291,7 @@ function MyDataPage() {
   const addRecord=async(e:ChangeEvent<HTMLFormElement>)=>{e.preventDefault();setError('');setSaved(false);try{await passportApi.create({passportNumber:form.passportNumber,fullName:form.personName,dateOfBirth:form.dateOfBirth||null,nationality:form.nationality||null,issueDate:form.issueDate||null,expiryDate:form.expiryDate||null,issuingCountry:form.issuingCountry||null,status:'ACTIVE'});setForm({personName:'',passportNumber:'',nationality:'',dateOfBirth:'',issueDate:'',expiryDate:'',issuingCountry:''});setSaved(true);await load();}catch(e){setError(e instanceof Error?e.message:'Could not save passport record.');}};
   const remove=async(id:string)=>{try{await passportApi.remove(id);await load();}catch(e){setError(e instanceof Error?e.message:'Could not delete passport record.');}};
   return <div className="mx-auto max-w-[1320px] px-5 py-8 md:px-10 md:py-10"><PageTitle eyebrow="Central PostgreSQL database" title="Passport dataset" description="Passport records are shared across all authorized IdentityShield officers and administrators through the central Express API."/>
-    <form onSubmit={addRecord} className="mb-7 rounded-2xl border border-[#d6e2e4] bg-white p-5 shadow-quiet md:p-7"><div className="flex items-center gap-2"><Database size={18} className="text-[#319c8d]"/><h2 className="text-[16px] font-extrabold text-[#304b52]">Add passport to database</h2></div><p className="mt-1 text-[11px] text-[#789097]">New records are stored in PostgreSQL and immediately become visible to other authorized users.</p><div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{([['personName','Traveller name'],['passportNumber','Passport number'],['nationality','Nationality'],['issuingCountry','Issuing country'],['dateOfBirth','Date of birth'],['issueDate','Issue date'],['expiryDate','Expiry date']] as const).map(([key,label])=><label key={key} className="text-[10px] font-bold uppercase tracking-[.08em] text-[#71878c]">{label}<input required={key==='personName'||key==='passportNumber'} type={key.includes('Date')?'date':'text'} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})} className="mt-1 h-10 w-full rounded-lg border border-[#d1dfe1] bg-[#f8fbfb] px-3 text-[12px] normal-case tracking-normal text-[#344d54] outline-none focus:border-[#62b9ae]"/></label>)}</div>{error&&<div className="mt-3 rounded-lg bg-[#fff1ef] px-3 py-2 text-[10px] text-[#a43d39]">{error}</div>}{saved&&<div className="mt-3 rounded-lg bg-[#e8f7f3] px-3 py-2 text-[10px] text-[#19756c]">Passport record added to central PostgreSQL.</div>}<button type="submit" className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-[#226e69] px-4 text-[11px] font-bold text-white"><Upload size={14}/> Add to database</button></form>
+    <form onSubmit={addRecord} className="mb-7 rounded-2xl border border-[#d6e2e4] bg-white p-5 shadow-quiet md:p-7"><div className="flex items-center gap-2"><Database size={18} className="text-[#319c8d]"/><h2 className="text-[16px] font-extrabold text-[#304b52]">Add passport to database</h2></div><p className="mt-1 text-[11px] text-[#789097]">New records are stored in PostgreSQL and immediately become visible to other authorized users.</p><div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{([['personName','Traveller name'],['passportNumber','Passport number'],['nationality','Nationality'],['issuingCountry','Issuing country'],['dateOfBirth','Date of birth'],['issueDate','Issue date'],['expiryDate','Expiry date']] as const).map(([key,label])=><label key={key} className="text-[10px] font-bold uppercase tracking-[.08em] text-[#71878c]">{label}<input required={key==='personName'||key==='passportNumber'} type={key==='dateOfBirth'||key==='issueDate'||key==='expiryDate'?'date':'text'} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})} className="mt-1 h-10 w-full rounded-lg border border-[#d1dfe1] bg-[#f8fbfb] px-3 text-[12px] normal-case tracking-normal text-[#344d54] outline-none focus:border-[#62b9ae]"/></label>)}</div>{error&&<div className="mt-3 rounded-lg bg-[#fff1ef] px-3 py-2 text-[10px] text-[#a43d39]">{error}</div>}{saved&&<div className="mt-3 rounded-lg bg-[#e8f7f3] px-3 py-2 text-[10px] text-[#19756c]">Passport record added to central PostgreSQL.</div>}<button type="submit" className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-[#226e69] px-4 text-[11px] font-bold text-white"><Upload size={14}/> Add to database</button></form>
     <div className="mb-6 flex items-start gap-3 rounded-lg border border-[#b9dfd8] bg-[#ecf8f5] px-4 py-3 text-[11px] text-[#4d7774]"><Database size={16} className="mt-0.5 shrink-0 text-[#319c8d]"/><span><strong className="text-[#37625f]">{loading?'Loading…':records.length} passport records</strong> are shared from the central database.</span></div>
     {records.length===0&&!loading?<div className="grid min-h-[240px] place-items-center rounded-2xl border border-dashed border-[#c9dadd] bg-[#f8fbfb] text-[11px] text-[#81959a]">No passport records found.</div>:<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{records.map(record=><article key={record.id} className="overflow-hidden rounded-2xl border border-[#d6e2e4] bg-white p-5 shadow-quiet"><div className="flex items-center justify-between"><span className="font-mono text-[9px] uppercase tracking-[.12em] text-[#91a4a8]">Passport record</span><button onClick={()=>remove(record.id)} type="button" className="text-[9px] font-bold text-[#a43d39]">Delete</button></div><h3 className="mt-3 text-[14px] font-extrabold text-[#334e55]">{record.fullName}</h3><div className="mt-3 grid grid-cols-2 gap-3">{[['Passport',record.passportNumber],['Nationality',record.nationality||'—'],['DOB',record.dateOfBirth||'—'],['Expiry',record.expiryDate||'—'],['Issued by',record.issuingCountry||'—'],['Created',formatDate(record.createdAt)]].map(([k,v])=><div key={k}><div className="font-mono text-[8px] uppercase text-[#9aabad]">{k}</div><div className="mt-1 text-[10px] font-semibold text-[#5a747a]">{v}</div></div>)}</div></article>)}</div>}
   </div>;
@@ -322,62 +332,219 @@ function ProtectedShell({ children }: { children: ReactNode }) { return <Protect
 function ProtectedAdmin({ children }: { children: ReactNode }) { const account=getAccount(); return account?.role === 'ADMIN' ? <ProtectedShell>{children}</ProtectedShell> : <Redirect to="/workspace"/>; }
 function NotFoundPage(){ return <div className="mx-auto max-w-[900px] px-5 py-16 md:px-10"><div className="rounded-2xl border border-[#d6e2e4] bg-white p-8 text-center shadow-quiet"><div className="font-mono text-[10px] uppercase tracking-[.18em] text-[#4a9e95]">404 / Route not found</div><h1 className="mt-3 text-[26px] font-extrabold text-[#263f46]">This IdentityShield page does not exist.</h1><p className="mx-auto mt-2 max-w-md text-[12px] leading-relaxed text-[#789097]">Return to the workspace or use the navigation to continue.</p><Link href="/workspace" className="mt-6 inline-flex rounded-lg bg-[#226e69] px-5 py-3 text-[11px] font-bold text-white">Back to workspace</Link></div></div>; }
 
+function AuthLoading() {
+  return <div className="grid min-h-[100dvh] place-items-center bg-[#edf4f5] font-mono text-[11px] text-[#5e7b81]">Checking IdentityShield session…</div>;
+}
+
 function Router() {
-  const [history, setHistory] = useState<Verification[]>([]); const [newOpen, setNewOpen] = useState(false); const [ready, setReady] = useState(true);
+  const [location] = useLocation();
+  const [history, setHistory] = useState<Verification[]>([]);
+  const [newOpen, setNewOpen] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  const isPublicRoute = location === '/sign-in' || location.startsWith('/sign-in/') ||
+    location === '/sign-up' || location.startsWith('/sign-up/');
+
   useEffect(() => {
-  let cancelled = false;
+    let cancelled = false;
 
-  const finishStartup = () => {
-    if (!cancelled) {
-      setAccount(null);
-      setReady(true);
-    }
-  };
-
-  const timeout = window.setTimeout(() => {
-    finishStartup();
-  }, 5000);
-
-  authApi
-    .me()
-    .then((user) => {
+    const finishAuthCheck = () => {
       if (!cancelled) {
+        setAccount(null);
+        setAuthChecked(true);
+      }
+    };
+
+    // Never block the public sign-in/sign-up UI on the auth API.
+    // Protected routes wait for this check before redirecting.
+    const timeout = window.setTimeout(() => {
+      finishAuthCheck();
+    }, 5000);
+
+    authApi.me()
+      .then((user) => {
+        if (cancelled) return;
         setAccount({
           name: user.name,
           email: user.email,
           role: user.role,
           createdAt: user.createdAt,
         });
-        setReady(true);
-      }
-    })
-    .catch(() => {
-      finishStartup();
-    })
-    .finally(() => {
-      window.clearTimeout(timeout);
-    });
+        setAuthChecked(true);
+      })
+      .catch(() => {
+        finishAuthCheck();
+      })
+      .finally(() => {
+        window.clearTimeout(timeout);
+      });
 
-  return () => {
-    cancelled = true;
-    window.clearTimeout(timeout);
-  };
-}, []);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, []);
+
   useEffect(() => {
-    if (!getAccount()) return;
-    verificationApi.list({ page:1, pageSize:50 }).then(result => setHistory(result.items.map(backendVerificationToUi))).catch(() => setHistory([]));
-  }, [ready]);
-  useEffect(() => { if (!ready || !getAccount()) return; const socket=connectSocket(); const refresh=()=>verificationApi.list({page:1,pageSize:50}).then(r=>setHistory(r.items.map(backendVerificationToUi))).catch(()=>{}); socket.on('verification.created',refresh); socket.on('verification.updated',refresh); socket.on('passport.created',refresh); socket.on('passport.updated',refresh); return ()=>{socket.off('verification.created',refresh);socket.off('verification.updated',refresh);socket.off('passport.created',refresh);socket.off('passport.updated',refresh);disconnectSocket();}; }, [ready]);
-  const addCase=async (_item:Verification)=>{
+    if (!authChecked || !getAccount()) return;
+
+    let cancelled = false;
+
+    verificationApi
+      .list({ page: 1, pageSize: 50 })
+      .then((result) => {
+        if (!cancelled) {
+          setHistory(result.items.map(backendVerificationToUi));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setHistory([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authChecked]);
+
+  useEffect(() => {
+    if (!authChecked || !getAccount()) return;
+
+    const socket = connectSocket();
+
+    const refresh = () => {
+      verificationApi
+        .list({ page: 1, pageSize: 50 })
+        .then((result) => setHistory(result.items.map(backendVerificationToUi)))
+        .catch(() => {});
+    };
+
+    socket.on('verification.created', refresh);
+    socket.on('verification.updated', refresh);
+    socket.on('passport.created', refresh);
+    socket.on('passport.updated', refresh);
+
+    return () => {
+      socket.off('verification.created', refresh);
+      socket.off('verification.updated', refresh);
+      socket.off('passport.created', refresh);
+      socket.off('passport.updated', refresh);
+      disconnectSocket();
+    };
+  }, [authChecked]);
+
+  const addCase = async (_item: Verification) => {
     setNewOpen(false);
+
     try {
-      const result = await verificationApi.list({ page:1, pageSize:50 });
+      const result = await verificationApi.list({ page: 1, pageSize: 50 });
       setHistory(result.items.map(backendVerificationToUi));
-    } catch {}
+    } catch {
+      // The created verification is already persisted by the backend.
+      // Realtime/history refresh can retry on the next navigation.
+    }
   };
-  const decide=async(id:string,decision:Exclude<Decision,null>)=>{ const apiDecision=decision==='approved'?'CLEAR':decision==='referred'?'REVIEW':'REJECTED'; try { const updated=await verificationApi.setDecision(id,apiDecision); setHistory(current=>current.map(item=>item.id===id?backendVerificationToUi(updated):item)); } catch {} };
-  if (!ready) return <div className="grid min-h-[100dvh] place-items-center bg-[#edf4f5] font-mono text-[11px] text-[#5e7b81]">Connecting to IdentityShield API…</div>;
-  return <Switch><Route path="/sign-in/*?" component={SignInPage}/><Route path="/sign-up/*?" component={SignUpPage}/><Route path="/"><HomeRedirect/></Route><Route path="/workspace"><ProtectedShell><Workspace history={history} onNew={()=>setNewOpen(true)}/>{newOpen&&<NewVerification onClose={()=>setNewOpen(false)} onComplete={addCase}/>}</ProtectedShell></Route><Route path="/history"><ProtectedShell><HistoryPage history={history}/></ProtectedShell></Route><Route path="/my-data"><ProtectedShell><MyDataPage/></ProtectedShell></Route><Route path="/report/:id"><ProtectedShell><ReportPage history={history} onDecision={decide}/></ProtectedShell></Route><Route path="/admin"><ProtectedAdmin><AdminDashboardPage/></ProtectedAdmin></Route><Route path="/admin/users"><ProtectedAdmin><AdminUsersPage/></ProtectedAdmin></Route><Route path="/admin/passports"><ProtectedAdmin><AdminPassportsPage/></ProtectedAdmin></Route><Route path="/admin/audit-logs"><ProtectedAdmin><AdminAuditLogsPage/></ProtectedAdmin></Route><Route><NotFoundPage/></Route></Switch>;
+
+  const decide = async (id: string, decision: Exclude<Decision, null>) => {
+    const apiDecision =
+      decision === 'approved'
+        ? 'CLEAR'
+        : decision === 'referred'
+          ? 'REVIEW'
+          : 'REJECTED';
+
+    try {
+      const updated = await verificationApi.setDecision(id, apiDecision);
+      setHistory((current) =>
+        current.map((item) =>
+          item.id === id ? backendVerificationToUi(updated) : item
+        )
+      );
+    } catch {
+      // Keep the existing persisted UI state if the update fails.
+    }
+  };
+
+  // Public authentication pages must render immediately, even when /api/auth/me
+  // returns 401 for a logged-out browser.
+  if (isPublicRoute) {
+    return (
+      <Switch>
+        <Route path="/sign-in/*?" component={SignInPage} />
+        <Route path="/sign-up/*?" component={SignUpPage} />
+      </Switch>
+    );
+  }
+
+  // Do not redirect protected routes until the server session check finishes.
+  if (!authChecked) {
+    return <AuthLoading />;
+  }
+
+  return (
+    <Switch>
+      <Route path="/">
+        <HomeRedirect />
+      </Route>
+
+      <Route path="/workspace">
+        <ProtectedShell>
+          <Workspace history={history} onNew={() => setNewOpen(true)} />
+          {newOpen && (
+            <NewVerification
+              onClose={() => setNewOpen(false)}
+              onComplete={addCase}
+            />
+          )}
+        </ProtectedShell>
+      </Route>
+
+      <Route path="/history">
+        <ProtectedShell>
+          <HistoryPage history={history} />
+        </ProtectedShell>
+      </Route>
+
+      <Route path="/my-data">
+        <ProtectedShell>
+          <MyDataPage />
+        </ProtectedShell>
+      </Route>
+
+      <Route path="/report/:id">
+        <ProtectedShell>
+          <ReportPage history={history} onDecision={decide} />
+        </ProtectedShell>
+      </Route>
+
+      <Route path="/admin">
+        <ProtectedAdmin>
+          <AdminDashboardPage />
+        </ProtectedAdmin>
+      </Route>
+
+      <Route path="/admin/users">
+        <ProtectedAdmin>
+          <AdminUsersPage />
+        </ProtectedAdmin>
+      </Route>
+
+      <Route path="/admin/passports">
+        <ProtectedAdmin>
+          <AdminPassportsPage />
+        </ProtectedAdmin>
+      </Route>
+
+      <Route path="/admin/audit-logs">
+        <ProtectedAdmin>
+          <AdminAuditLogsPage />
+        </ProtectedAdmin>
+      </Route>
+
+      <Route>
+        <NotFoundPage />
+      </Route>
+    </Switch>
+  );
 }
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) { const [location] = useLocation(); return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>; }
